@@ -1,0 +1,59 @@
+{
+  "name": "grimgraph",
+  "productName": "Grimgraph",
+  "version": "0.1.17",
+  "description": "A Git client that shows you what Git will do before you do it.",
+  "license": "MIT",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/shard-0.test.js test/shard-1.test.js test/shard-2.test.js test/shard-3.test.js",
+    "test:ui": "node test/ui-all.js",
+    "release": "node release.js",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "author": "Grimgraph contributors",
+  "build": {
+    "appId": "app.grimgraph.desktop",
+    "productName": "Grimgraph",
+    "copyright": "Grimgraph contributors",
+    "files": [
+      "src",
+      "renderer",
+      "build/icon.png",
+      "LICENSE"
+    ],
+    "publish": null,
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Grimgraph-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.developer-tools"
+    },
+    "electronLanguages": [
+      "en-US"
+    ]
+  }
+}
