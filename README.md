@@ -18,6 +18,7 @@ Grimgraph is a free desktop Git client with two layouts over one engine. Use **S
 - Finds lost commits and turns them back into a branch
 - Stashes only the files you choose
 - Rebases with keep, squash, reword and drop, and pauses for conflicts
+- Signs in to GitHub and GitLab, lists your repositories to clone, and publishes new ones
 - Opens each repository in its own tab in the Detailed layout
 - Has eight themes that also change how the graph is drawn
 
@@ -25,7 +26,7 @@ It only force pushes when you ask for it after a rebase, and never over work tha
 
 ## Before you start
 
-Install [Git](https://git-scm.com). Version 2.40 or newer is needed for every conflict prediction. Signing in to GitHub is handled by Git itself, so Grimgraph never sees your password. No usage data is collected.
+Install [Git](https://git-scm.com). Version 2.40 or newer is needed for every conflict prediction. Signing in is handled by Git, which also keeps the sign-in, so Grimgraph never sees your password. No usage data is collected.
 
 The Windows installer is not code signed, so Windows may show a warning the first time. macOS support is written but has not been tested on a Mac yet.
 
@@ -50,6 +51,7 @@ npm start
 | Path | What is inside |
 | --- | --- |
 | `src/git.js` | The Git engine. It runs your installed Git and has no interface code |
+| `src/hosts.js` | GitHub and GitLab: sign-in through Git, the list of repositories, publishing |
 | `src/main.js` | The window, settings and the list of actions the page may call |
 | `renderer/text.js` | The place to add a translation |
 | `renderer/graph.js`, `nodes.js` | Graph lanes and the shapes each theme draws |

@@ -2,7 +2,7 @@
 const { describe, it: test, after } = require('node:test');
 const A = require('node:assert/strict');
 const fs = require('fs'), path = require('path');
-const { root, sh, write, read, has, commit, make, remote, cleanup } = require('./helper');
+const H = require('./helper'), { root, sh, write, read, has, commit, make, remote, cleanup } = H;
 const { Repo, webOf } = require('../src/git');
 after(cleanup);
 const open = d => Repo.open(d);
@@ -225,5 +225,16 @@ describe('grimgraph ' + shard, { concurrency: 3 }, () => {
   it('never shows a repository in the middle of a change', async () => {
     const d = make(), r = await open(d); commit(d, 'one', { a: '1\n' }); sh(d, 'switch', '-qc', 'topic'); for (let i = 0; i < 6; i++) commit(d, 'topic ' + i, { ['t' + i]: '1\n' }); sh(d, 'switch', '-q', 'main'); commit(d, 'two', { b: '1\n' }); sh(d, 'switch', '-q', 'topic');
     let busy = true; const seen = [], poll = (async () => { while (busy) { const s = await r.snapshot(100); seen.push(s.status.branch); await new Promise(f => setTimeout(f, 5)); } })(); await r.rebaseOnto('refs/heads/main', 'main'); busy = false; await poll; A.ok(seen.length); A.ok(seen.every(b => b === 'topic'), seen.join()); A.equal((await r.snapshot(100)).commits[0].msg, 'topic 5');
+  });
+  it('signs in to GitHub and GitLab through Git, lists repositories and creates one', async () => {
+    const h = await H.hub(), { Host } = require('../src/hosts'), o = { git: 'git', cwd: H.root, fetch, base: h.base }, hubs = new Host('github', '', o), lab = new Host('gitlab', 'https://GitLab.com/some/page', o);
+    try {
+      A.equal(await hubs.saved(), null); await A.rejects(hubs.signIn(), kind('signin')); await A.rejects(hubs.signIn('bad'), kind('input')); await A.rejects(hubs.signIn('a\nhost=evil.example'), e => !!e);
+      h.signin('github.com', 'ton', 'old'); await A.rejects(hubs.signIn()); A.equal(await hubs.saved(), null, 'a sign-in that expired is forgotten'); h.signin('github.com', 'ton', 'good-hub'); const me = await hubs.signIn(); A.equal(me.login, 'ton'); A.equal(me.noreply, '42+ton@users.noreply.github.com');
+      const l = await hubs.repos('good-hub'); A.equal(l.length, 101); A.deepEqual([l[0].name, l[0].owner, l[0].hidden, l[2].fork], ['moonlit-cafe', 'ton', true, true]);
+      A.equal(lab.host, 'gitlab.com'); A.equal((await lab.signIn('good-lab')).login, 'ton-lab'); A.equal((await lab.saved('ton-lab')).password, 'good-lab'); A.equal((await lab.repos('good-lab')).length, 101); await lab.signOut('ton-lab'); A.equal(await lab.saved('ton-lab'), null); A.ok(await hubs.saved(), 'the other account stays');
+      const made = await hubs.create('good-hub', { name: 'My new app', about: '', hidden: true }); A.equal(made.name, 'My-new-app'); A.equal(h.made[0].private, true); await A.rejects(hubs.create('good-hub', { name: 'dotfiles' }), /already have/); await A.rejects(hubs.create('good-hub', { name: 'ไทย' }), kind('input')); await A.rejects(hubs.repos('gone'), kind('auth'));
+      A.throws(() => new Host('gitlab', 'bad host/..', o), kind('input')); A.throws(() => new Host('other', '', o)); await A.rejects(new Host('github', '', { ...o, base: 'http://127.0.0.1:1' }).me('x'), kind('network'));
+    } finally { h.close(); }
   });
 });

@@ -8,7 +8,7 @@ const I={
  sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
  stash:'<path d="M4 13h5l1 3h4l1-3h5M4 13l3-8h10l3 8v6H4z"/>',commit:'<circle cx="12" cy="12" r="4"/><path d="M2 12h6M16 12h6"/>',
  right:'<path d="M9 6l6 6-6 6"/>',left:'<path d="M19 12H5M11 6l-6 6 6 6"/>',below:'<path d="M6 9l6 6 6-6"/>',
- blank:'',
+ blank:'',lock:'<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  close:'<path d="M6 6l12 12M18 6L6 18"/>',
  check:'<path d="M5 13l4.500 4.500L19 7"/>',

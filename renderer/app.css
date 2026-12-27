@@ -382,3 +382,9 @@ kbd{font:500 12.5px/1 var(--ui);padding:5px 9px;border:1px solid var(--line);bor
 .menu.mdrop{min-width:240px;animation:none;max-height:calc(100vh - 60px)}.menu.mdrop button{gap:28px}.menu.mdrop button:focus-visible{outline:none;background:var(--sel)}
 /* An open menu must also close on a click in the title bar, which the system would otherwise take as dragging the window. */
 body:has(#menu .menu) .title{-webkit-app-region:no-drag}
+
+/* ---- accounts, clone and publish ---- */
+.htabs{margin-bottom:14px}.htabs button{flex:1;text-align:center;justify-content:center;padding:6px 12px}.who{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:var(--dim)}.who .link{margin-left:auto;flex:none}.hbox{display:grid;justify-items:center;gap:12px;padding:26px 24px;text-align:center}.hbox p{max-width:380px;margin:0}.hbox .warn{border-radius:8px}.hrow{display:flex;gap:8px;align-items:center;margin-top:4px}.dlg .warn{border-radius:8px}
+.hlist{height:min(300px,40vh);margin-bottom:12px}.hlist .r{margin-left:auto}.acc{display:flex;align-items:center;gap:12px}
+.spin{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.tickline{display:flex;align-items:center;gap:9px;padding:6px 0;margin-top:2px}.tickline i{width:17px;height:17px;border-radius:5px;border:1px solid var(--dim);display:grid;place-items:center;flex:none}.tickline[aria-checked=true] i{background:var(--accent);border-color:var(--accent)}.tickline[aria-checked=true] i::after{content:"";width:8px;height:4px;border:solid var(--on-accent);border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}

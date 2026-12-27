@@ -1,10 +1,10 @@
 'use strict';
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, nativeTheme, clipboard, screen } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, nativeTheme, clipboard, screen, net } = require('electron');
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
-const { Repo, webOf } = require('./git');
+const { Repo, webOf } = require('./git'), { Host } = require('./hosts');
 const mac = process.platform === 'darwin', win = process.platform === 'win32';
 
-const DEFAULTS = { layout: '', theme: 'amethyst', text: 1, graph: true, graphWidth: 400, cloneDir: '', pullPreview: false, sideWidth: 300, treeWidth: 216, fileWidth: 340, topShare: 54, authorWidth: 110, dateWidth: 124, hashWidth: 66, lines: 'round', split: false, hideWs: false, folds: {}, autoFetch: true, editor: 'vscode', terminal: mac ? 'terminal' : 'powershell', git: '', recent: [], repos: [], tabs: [], bounds: null, maximized: false };
+const DEFAULTS = { layout: '', theme: 'amethyst', text: 1, graph: true, graphWidth: 400, cloneDir: '', pullPreview: false, sideWidth: 300, treeWidth: 216, fileWidth: 340, topShare: 54, authorWidth: 110, dateWidth: 124, hashWidth: 66, lines: 'round', split: false, hideWs: false, folds: {}, autoFetch: true, editor: 'vscode', terminal: mac ? 'terminal' : 'powershell', git: '', recent: [], repos: [], tabs: [], accounts: [], bounds: null, maximized: false };
 let settings = { ...DEFAULTS }, window = null, repo = null, watcher = null, cloning = null, timer = null, version = '';
 const file = () => path.join(app.getPath('userData'), 'settings.json');
 const load = () => { try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(file(), 'utf8')) }; } catch { /* first run */ } };
@@ -47,6 +47,13 @@ const recents = () => Promise.all(settings.recent.map(async p => {
   try { const s = await new Repo(p, git()).status(); return { ...r, files: s.files.length, ahead: s.ahead, behind: s.behind }; } catch { return { ...r, missing: true }; }
 }));
 
+// ---------- accounts ----------
+// Only the name of the account is kept in the settings. The token stays with Git.
+let signing = null;
+const hostOf = (kind, host) => new Host(kind, host, { git: git(), cwd: app.getPath('home'), fetch: (...a) => net.fetch(...a), base: process.env.GRIMGRAPH_TEST ? process.env.GRIMGRAPH_API : '', onSpawn: p => { signing = p; } });
+const accountOf = kind => settings.accounts.find(a => a.kind === kind), remember = a => { settings.accounts = [...settings.accounts.filter(x => x.kind !== a.kind), a]; save(); return a; };
+async function tokenOf(kind) { const a = accountOf(kind), h = hostOf(kind, a && a.host), c = await h.saved(a && a.user !== undefined ? a.user : a && a.login); return { a, h, token: c && c.password, user: c && c.username }; }
+
 const COLORS = { ink: ['#12151f', '#e9e5da'], metro: ['#0b2f73', '#ffffff'], pcb: ['#0a3327', '#f3f7ec'], cartridge: ['#d3dbb5', '#1b2413'], sashiko: ['#1b2c52', '#f6f2e6'], riso: ['#ffe3ee', '#241d5c'], fuji: ['#faf7fe', '#2b1a47'], amethyst: ['#1d1233', '#f5effd'] };
 const overlay = () => { const c = COLORS[settings.theme] || COLORS.amethyst; return { color: c[0], symbolColor: c[1], height: Math.round(41 * settings.text) }; };
 function look() {
@@ -62,7 +69,7 @@ const appApi = {
     return { settings, git: version, platform: process.platform, version: app.getVersion() };
   },
   set(key, value) {
-    if (!(key in DEFAULTS) || ['recent', 'repos', 'bounds', 'maximized', 'git'].includes(key)) return;
+    if (!(key in DEFAULTS) || ['recent', 'repos', 'accounts', 'bounds', 'maximized', 'git'].includes(key)) return;
     settings[key] = value; save(); if (key === 'theme' || key === 'text') look(); if (key === 'autoFetch') schedule();
   },
   recents,
@@ -79,6 +86,17 @@ const appApi = {
     if (!parent || !fs.existsSync(parent)) throw Object.assign(new Error('Choose a folder to save to'), { kind: 'input' });
     try { settings.cloneDir = parent; return use(await Repo.clone(String(url).trim(), path.join(parent, name), { onProgress: progress, onSpawn: p => { cloning = p; } }, git())); } finally { cloning = null; }
   },
+  accounts: () => settings.accounts,
+  // The repositories of an account. Someone who already signed in through Git is recognised by itself.
+  async hostRepos(kind) {
+    const { a, h, token, user } = await tokenOf(kind); if (!token || (a && a.out)) return { account: null };
+    try { const me = a || remember({ ...await h.me(token), user }); return { account: me, repos: await h.repos(token) }; } catch (e) { if (e.kind === 'auth') return { account: null, expired: true }; throw e; }
+  },
+  async signIn(kind, host, token) { if (signing) signing.kill(); try { return remember(await hostOf(kind, host).signIn(token)); } finally { signing = null; } },
+  cancelSignIn() { if (signing) signing.kill(); },
+  async signOut(kind) { const { a, h, user } = await tokenOf(kind); await h.signOut(user); settings.accounts = settings.accounts.filter(x => x !== a); save(); return settings.accounts; },
+  tokenPage: (kind, host) => shell.openExternal(hostOf(kind, host).tokenPage),
+  async publish(kind, o) { if (!repo) return; const r = repo; if ((await r.remotes()).length) throw Object.assign(new Error('This repository already has a remote'), { kind: 'input' }); const { h, token } = await tokenOf(kind); if (!token) throw Object.assign(new Error('Your sign-in expired. Sign in again.'), { kind: 'auth' }); const made = await h.create(token, o); await r.addRemote(made.url); return made; },
   cancelClone() { if (cloning) cloning.kill(); },
   close() { repo = null; watch(); },
   restart() { app.relaunch(); app.quit(); },
