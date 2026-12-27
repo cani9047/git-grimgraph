@@ -1,0 +1,45 @@
+# Builds the Mac app on a Mac that GitHub lends out, because it can't be built on Windows.
+# It runs when this file changes, when started by hand from the Actions tab, and for every new version tag.
+# For a version tag, the finished files are added to the release with the same name.
+name: Mac
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mac.yml']
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Test the Git engine
+        run: npm test
+      - name: Build
+        run: npx electron-builder --mac --publish never
+      - name: Open the finished app
+        run: node test/open.js dist/mac-arm64/Grimgraph.app/Contents/MacOS/Grimgraph shots
+      - name: Keep the files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Grimgraph-mac
+          path: |
+            dist/*.dmg
+            shots/*.png
+          if-no-files-found: ignore
+      - name: Add to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" || gh release create "$TAG" --title "Grimgraph ${TAG#v}" --draft
+          gh release upload "$TAG" dist/*.dmg --clobber

@@ -28,7 +28,11 @@ It only force pushes when you ask for it after a rebase, and never over work tha
 
 Install [Git](https://git-scm.com). Version 2.40 or newer is needed for every conflict prediction. Signing in is handled by Git, which also keeps the sign-in, so Grimgraph never sees your password. No usage data is collected.
 
-The Windows installer is not code signed, so Windows may show a warning the first time. macOS support is written but has not been tested on a Mac yet.
+The Windows installer is not code signed, so Windows may show a warning the first time. 
+
+### On a Mac
+
+Download the file ending in `mac-arm64.dmg` for Apple silicon (M1 or newer), or `mac-x64.dmg` for an Intel Mac, and drag Grimgraph to Applications. The app is not signed by Apple, so macOS blocks it the first time. Open System Settings, Privacy & Security, scroll down and choose Open Anyway. The Mac version is new and has had little testing.
 
 ## Run it from source
 
